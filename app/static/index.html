@@ -25,11 +25,23 @@ body{
   font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   -webkit-font-smoothing:antialiased;
 }
+/* scrollbar tipis bernuansa kaca, menggantikan scrollbar bawaan browser */
+@supports selector(::-webkit-scrollbar){
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(158,239,205,.42);background-clip:padding-box}
+  ::-webkit-scrollbar-corner{background:transparent}
+}
+@supports not selector(::-webkit-scrollbar){
+  *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
+}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :where(button,textarea,summary):focus-visible{outline:2px solid var(--a2);outline-offset:3px;border-radius:8px}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .icon{fill:currentColor;display:block}
 .wrap{width:min(900px,100%);margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 18px}
+@media (min-width:1400px){.wrap{width:1100px}.card{width:820px}}
 
 /* ---------- header ---------- */
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 18px}
@@ -82,7 +94,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 .chart .dot{fill:#0a0b0b;stroke:var(--a2);stroke-width:1.6}
 
 /* tabel */
-.tbl{margin-top:14px;max-height:340px;overflow:auto;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.tbl{margin-top:14px;max-height:300px;overflow:auto;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:7px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.05)}
 th{position:sticky;top:0;background:#151718;color:#a9aab0;font-weight:600;font-size:12px}
@@ -438,10 +450,11 @@ function pilihGrafik(d) {
   const waktu = d.baris.every((b) => /^\d{4}(-\d{2})?(-\d{2})?$/.test(String(b[iLabel])));
   return { iLabel, iNilai, jenis: waktu ? "garis" : "batang" };
 }
-function grafikBatang(d, g) {
+function grafikBatang(d, g, lebar) {
   const baris = d.baris.slice(0, 15);
   const maks = Math.max(...baris.map((b) => b[g.iNilai] || 0), 1);
-  const W = 640, tinggi = 26, kiri = 170, kanan = 96;
+  // Lebar viewBox = lebar layar sebenarnya, jadi teks tidak membesar di layar lebar.
+  const W = lebar, tinggi = 26, kiri = 170, kanan = 96;
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${baris.length * tinggi + 4}`, role: "img",
     "aria-label": `Grafik batang ${judul(d.kolom[g.iNilai])} per ${judul(d.kolom[g.iLabel])}` });
   baris.forEach((b, i) => {
@@ -455,9 +468,10 @@ function grafikBatang(d, g) {
   });
   return svg;
 }
-function grafikGaris(d, g) {
+function grafikGaris(d, g, lebar) {
   const nilai = d.baris.map((b) => b[g.iNilai] || 0), label = d.baris.map((b) => String(b[g.iLabel]));
-  const W = 640, H = 220, kiri = 54, bawah = 26, atas = 12, kanan = 12;
+  // Tinggi tetap 220px berapa pun lebarnya, supaya grafik tidak memakan seluruh layar.
+  const W = lebar, H = 220, kiri = 54, bawah = 26, atas = 12, kanan = 12;
   const maks = Math.max(...nilai) * 1.08 || 1, min = 0;
   const x = (i) => kiri + (i / Math.max(1, nilai.length - 1)) * (W - kiri - kanan);
   const y = (v) => atas + (1 - (v - min) / (maks - min)) * (H - atas - bawah);
@@ -472,7 +486,8 @@ function grafikGaris(d, g) {
   const titik = nilai.map((v, i) => `${x(i)},${y(v)}`).join(" ");
   svg.append(svgEl("polygon", { points: `${x(0)},${y(0)} ${titik} ${x(nilai.length - 1)},${y(0)}`, fill: "url(#gArea)" }),
     svgEl("polyline", { class: "lineP", points: titik }));
-  const langkah = Math.ceil(nilai.length / 12);
+  // Satu label butuh ~64px; di layar sempit sebagian label dilewati agar tidak bertumpuk.
+  const langkah = Math.ceil(nilai.length / Math.max(2, Math.floor((W - kiri - kanan) / 64)));
   nilai.forEach((v, i) => {
     const c = svgEl("circle", { class: "dot", cx: x(i), cy: y(v), r: 3.2 });
     c.append(svgEl("title", {}, `${label[i]}: ${fmt(v, d.jenis_kolom[g.iNilai])}`));
@@ -540,7 +555,8 @@ function isiHasil(bot, d) {
       const g = pilihGrafik(d);
       if (g) {
         const c = el("div", "chart");
-        c.append(g.jenis === "garis" ? grafikGaris(d, g) : grafikBatang(d, g));
+        const lebar = Math.max(320, bot.clientWidth - 58);
+        c.append(g.jenis === "garis" ? grafikGaris(d, g, lebar) : grafikBatang(d, g, lebar));
         bot.append(c);
       }
       const wrap = el("div", "tbl"), t = el("table"), thead = el("thead"), tr = el("tr");
