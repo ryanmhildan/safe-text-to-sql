@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.env
+
+# Catatan pribadi & pengaturan lokal (tidak untuk publik)
+PENJELASAN_INTERVIEW.md
+CLAUDE.md
+.claude/
+
+# Database dibuat ulang dengan: python -m scripts.buat_data
+data/*.db
