@@ -1,3 +1,5 @@
+<div align="center">
+
 # Tanya Data: Text-to-SQL yang Aman untuk Analisis Penjualan
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
@@ -5,6 +7,8 @@
 ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
 ![sqlglot](https://img.shields.io/badge/SQL%20parser-sqlglot-4B8BBE)
 ![LLM](https://img.shields.io/badge/LLM-Ollama%20%7C%20Gemini%20%7C%20Claude%20%7C%20OpenAI-6E56CF)
+
+</div>
 
 Manajer bertanya dalam bahasa sehari-hari, misalnya *"Bagaimana tren omzet Cabang Bandung tahun ini?"*. AI menyusun query SQL, query itu diperiksa dan dijalankan di database **yang hanya bisa dibaca**, lalu hasilnya tampil sebagai tabel, grafik, dan kesimpulan singkat.
 
